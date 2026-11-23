@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
-    // Menampilkan seluruh project
+    
     public function index()
     {
         $projects = Project::with('client')
