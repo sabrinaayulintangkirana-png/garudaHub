@@ -55,7 +55,7 @@
                         <form action="{{ route('bids.destroy', $bid->id) }}" method="POST" style="display:inline;">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="delete" onclick="return confirm('Hapus penawaran ini?')">Hapus</button>
+                            <button type="submit" class="delete" data-confirm="Hapus penawaran ini?">Hapus</button>
                         </form>
                     </td>
                 </tr>
@@ -67,5 +67,7 @@
         </tbody>
     </table>
 </div>
+
+<script src="{{ asset('js/confirm-delete.js') }}" defer></script>
 </body>
 </html>

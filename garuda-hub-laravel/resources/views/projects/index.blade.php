@@ -201,7 +201,7 @@
 
                             <button type="submit"
                                     class="delete-button"
-                                    onclick="return confirm('Yakin ingin menghapus project ini?')">
+                                    data-confirm="Yakin ingin menghapus project ini?">
                                 Hapus
                             </button>
 
@@ -222,5 +222,6 @@
 
 </div>
 
+<script src="{{ asset('js/confirm-delete.js') }}" defer></script>
 </body>
 </html>
