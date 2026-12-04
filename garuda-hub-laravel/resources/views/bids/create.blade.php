@@ -1,68 +1,160 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Penawaran - Garuda-Hub</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 30px; color: #333; }
-        .container { max-width: 700px; margin: auto; background: white; padding: 30px; border-radius: 10px; }
-        label { display: block; margin-top: 15px; font-weight: bold; }
-        input, textarea, select { width: 100%; padding: 11px; margin-top: 7px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; }
-        textarea { min-height: 110px; }
-        button, .button { display: inline-block; padding: 11px 18px; margin-top: 20px; border: 0; border-radius: 5px; background: #2563eb; color: white; text-decoration: none; cursor: pointer; }
-        .back { background: #6b7280; }
-        .error { color: red; }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h1>Tambah Penawaran</h1>
+@extends('layouts.app')
+
+@section('title', 'Tambah Penawaran - Garuda-Hub')
+
+@section('styles')
+    .form-container {
+        max-width: 700px;
+        margin: auto;
+    }
+
+    .form-container h2 {
+        margin-bottom: 10px;
+    }
+
+    .form-container label {
+        display: block;
+        margin-top: 16px;
+        margin-bottom: 7px;
+        font-weight: bold;
+    }
+
+    .form-container textarea {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+    .form-container .error {
+        color: #dc2626;
+        font-size: 13px;
+        margin-top: -10px;
+        margin-bottom: 10px;
+    }
+
+    .form-container .back {
+        background: #6b7280;
+        margin-left: 5px;
+    }
+@endsection
+
+@section('content')
+
+<div class="form-container">
+
+    <h2>Tambah Penawaran</h2>
+
     <p>Masukkan informasi penawaran dari developer.</p>
 
-    @if($errors->any())
-        <ul class="error">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    @endif
+    <p>
+        Login sebagai:
+        <strong>{{ ucfirst(auth()->user()->role) }}</strong>
+    </p>
 
     <form action="{{ route('bids.store') }}" method="POST">
         @csrf
 
         <label>Project</label>
+
         <select name="project_id" required>
             <option value="">-- Pilih Project --</option>
+
             @foreach($projects as $project)
-                <option value="{{ $project->id }}" {{ old('project_id') == $project->id ? 'selected' : '' }}>
+                <option
+                    value="{{ $project->id }}"
+                    {{ old('project_id') == $project->id ? 'selected' : '' }}
+                >
                     {{ $project->judul }}
                 </option>
             @endforeach
         </select>
 
+        @error('project_id')
+            <div class="error">{{ $message }}</div>
+        @enderror
+
         <label>Developer</label>
-        <select name="developer_id" required>
-            <option value="">-- Pilih Developer --</option>
-            @foreach($developers as $developer)
-                <option value="{{ $developer->id }}" {{ old('developer_id') == $developer->id ? 'selected' : '' }}>
-                    {{ $developer->nama }}
-                </option>
-            @endforeach
-        </select>
+
+        @if(auth()->user()->role === 'admin')
+
+            <select name="developer_id" required>
+                <option value="">-- Pilih Developer --</option>
+
+                @foreach($developers as $developer)
+                    <option
+                        value="{{ $developer->id }}"
+                        {{ old('developer_id') == $developer->id ? 'selected' : '' }}
+                    >
+                        {{ $developer->nama }}
+                    </option>
+                @endforeach
+            </select>
+
+        @else
+
+            <input
+                type="text"
+                value="{{ auth()->user()->nama }}"
+                disabled
+            >
+
+            <input
+                type="hidden"
+                name="developer_id"
+                value="{{ auth()->id() }}"
+            >
+
+        @endif
+
+        @error('developer_id')
+            <div class="error">{{ $message }}</div>
+        @enderror
 
         <label>Harga Penawaran (Rp)</label>
-        <input type="number" name="harga" min="1" value="{{ old('harga') }}" required>
+
+        <input
+            type="number"
+            name="harga"
+            min="1"
+            value="{{ old('harga') }}"
+            required
+        >
+
+        @error('harga')
+            <div class="error">{{ $message }}</div>
+        @enderror
 
         <label>Durasi Pengerjaan (hari)</label>
-        <input type="number" name="durasi" min="1" value="{{ old('durasi') }}" required>
+
+        <input
+            type="number"
+            name="durasi"
+            min="1"
+            value="{{ old('durasi') }}"
+            required
+        >
+
+        @error('durasi')
+            <div class="error">{{ $message }}</div>
+        @enderror
 
         <label>Proposal</label>
+
         <textarea name="proposal" required>{{ old('proposal') }}</textarea>
 
-        <button type="submit">Simpan Penawaran</button>
-        <a href="{{ route('bids.index') }}" class="button back">Kembali</a>
+        @error('proposal')
+            <div class="error">{{ $message }}</div>
+        @enderror
+
+        <button type="submit" class="button">
+            Simpan Penawaran
+        </button>
+
+        <a href="{{ route('bids.index') }}" class="button back">
+            Kembali
+        </a>
+
     </form>
+
 </div>
-</body>
-</html>
+
+@endsection

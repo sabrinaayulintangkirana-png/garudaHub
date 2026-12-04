@@ -7,9 +7,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+// NIM 252410102104
 class ProjectController extends Controller
 {
-    
     public function index()
     {
         $projects = Project::with('client')
@@ -19,17 +19,21 @@ class ProjectController extends Controller
         return view('projects.index', compact('projects'));
     }
 
-    // Menampilkan form tambah project
     public function create()
     {
-        $clients = User::where('role', 'klien')->get();
+        $user = auth()->user();
+
+        $clients = $user->role === 'admin'
+            ? User::where('role', 'klien')->get()
+            : collect([$user]);
 
         return view('projects.create', compact('clients'));
     }
 
-    // Menyimpan project baru
     public function store(Request $request)
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'client_id' => [
                 'required',
@@ -44,13 +48,17 @@ class ProjectController extends Controller
             'status' => 'required|in:terbuka,ditutup',
         ]);
 
+        // Klien hanya boleh membuat project atas namanya sendiri.
+        if ($user->role === 'klien') {
+            $validated['client_id'] = $user->id;
+        }
+
         Project::create($validated);
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil ditambahkan.');
     }
 
-    // Menampilkan detail project beserta penawaran dan rating
     public function show(Project $project)
     {
         $project->load([
@@ -62,17 +70,23 @@ class ProjectController extends Controller
         return view('projects.show', compact('project'));
     }
 
-    // Menampilkan form edit project
     public function edit(Project $project)
     {
-        $clients = User::where('role', 'klien')->get();
+        $this->authorizeProject($project);
+
+        $clients = auth()->user()->role === 'admin'
+            ? User::where('role', 'klien')->get()
+            : collect([$project->client]);
 
         return view('projects.edit', compact('project', 'clients'));
     }
 
-    // Memperbarui project
     public function update(Request $request, Project $project)
     {
+        $this->authorizeProject($project);
+
+        $user = $request->user();
+
         $validated = $request->validate([
             'client_id' => [
                 'required',
@@ -87,18 +101,42 @@ class ProjectController extends Controller
             'status' => 'required|in:terbuka,ditutup',
         ]);
 
+        // Klien tidak boleh memindahkan project ke akun klien lain.
+        if ($user->role === 'klien') {
+            $validated['client_id'] = $user->id;
+        }
+
         $project->update($validated);
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil diperbarui.');
     }
 
-    // Menghapus project
     public function destroy(Project $project)
     {
+        $this->authorizeProject($project);
+
         $project->delete();
 
         return redirect()->route('projects.index')
             ->with('success', 'Project berhasil dihapus.');
+    }
+
+    /**
+     * Memastikan project boleh dikelola oleh pengguna.
+     */
+    private function authorizeProject(Project $project): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->role === 'admin' ||
+            (
+                $user->role === 'klien' &&
+                (int) $project->client_id === (int) $user->id
+            ),
+            403,
+            'Kamu tidak memiliki hak untuk mengelola project ini.'
+        );
     }
 }
